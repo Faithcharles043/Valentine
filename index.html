@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Eternal Vow | A Journey of Love</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,400;1,700&display=swap" rel="stylesheet">
+    <style>
+        body { background: radial-gradient(circle, #fff1f2, #ffe4e6); overflow: hidden; }
+        canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 5; }
+        .glass { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.5); }
+        .page { display: none; transition: all 1s ease-in-out; opacity: 0; transform: translateY(20px); }
+        .page.active { display: flex; opacity: 1; transform: translateY(0); }
+        .serif { font-family: 'Playfair Display', serif; }
+        .handwriting { font-family: 'Dancing Script', cursive; }
+        .letter-scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #fb7185 transparent; }
+        .letter-scroll::-webkit-scrollbar { width: 5px; }
+        .letter-scroll::-webkit-scrollbar-thumb { background: #fb7185; border-radius: 10px; }
+    </style>
+</head>
+<body class="flex items-center justify-center h-screen w-screen font-sans">
+
+    <canvas id="roseCanvas"></canvas>
+    
+    <audio id="loveMusic" loop>
+        <source src="https://www.bensound.com/bensound-music/bensound-love.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="stage1" class="page active z-10 glass p-10 rounded-3xl shadow-2xl flex-col max-w-sm w-full mx-4">
+        <div id="input-container" class="flex flex-col">
+            <h2 class="text-3xl font-black text-rose-500 mb-2 uppercase tracking-tight serif text-center">Unseal Fate. 🌹</h2>
+            <p class="text-gray-500 text-sm mb-6 serif italic text-center">Whose soul does this letter belong to?</p>
+            <input type="text" id="crushName" placeholder="Recipient's Name..." 
+                   class="w-full p-4 rounded-xl mb-4 bg-white/90 shadow-inner text-center font-bold text-lg focus:outline-none border-none">
+            
+            <div class="flex flex-col gap-3">
+                <button onclick="startJourney()" class="bg-rose-500 text-white w-full py-4 rounded-xl font-bold shadow-lg hover:bg-rose-600 transition-all">
+                    PREVIEW LETTER
+                </button>
+                <button onclick="generateShareLink()" class="bg-white text-rose-500 border-2 border-rose-500 w-full py-3 rounded-xl font-bold shadow-md hover:bg-rose-50 transition-all">
+                    GENERATE SHAREABLE LINK 🔗
+                </button>
+            </div>
+            
+            <div id="linkDisplay" class="hidden mt-6 p-4 bg-rose-50 rounded-xl border border-rose-200">
+                <p class="text-[10px] text-rose-400 font-bold uppercase mb-1">Send this to your love:</p>
+                <p id="shareableLink" class="text-xs text-rose-600 break-all font-mono select-all cursor-pointer"></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="stage2" class="page z-10 glass p-8 rounded-3xl shadow-2xl flex-col max-w-2xl w-full max-h-[85vh] mx-4">
+        <div class="flex justify-between items-center mb-4">
+            <span id="chapter-label" class="text-rose-400 font-bold uppercase tracking-widest text-xs serif">Chapter 1 of 4</span>
+            <h1 id="recipient-header" class="text-3xl font-bold text-rose-600 handwriting"></h1>
+        </div>
+        <div id="poem-container" class="letter-scroll flex-1 text-gray-800 text-lg leading-relaxed serif italic pr-4 text-justify">
+        </div>
+        <div class="mt-6 flex justify-between gap-4">
+            <button id="prev-btn" onclick="prevChapter()" class="hidden text-rose-400 font-bold border-b border-rose-400">Previous</button>
+            <button id="next-btn" onclick="nextChapter()" class="bg-rose-500 text-white px-8 py-3 rounded-xl font-bold shadow-md ml-auto transition-all active:scale-95">Next Chapter</button>
+        </div>
+    </div>
+
+    <div id="stage3" class="page z-10 glass p-10 rounded-3xl shadow-2xl flex-col text-center max-w-md w-full mx-4">
+        <h1 class="text-5xl font-black text-rose-600 mb-6 handwriting">The Final Vow...</h1>
+        <p class="text-gray-600 mb-12 serif italic text-xl">After six thousand words of truth, there is only one left. Will you be my val & mine forever? ❤️</p>
+        
+        <div class="flex justify-center gap-6 relative" id="btn-group">
+            <button onclick="celebrate()" class="bg-rose-500 text-white px-12 py-5 rounded-full font-bold shadow-xl active:scale-90 text-xl">
+                YES! ❤️
+            </button>
+            <button id="no-btn" onmouseover="moveButton()" class="bg-gray-200 text-gray-500 px-10 py-4 rounded-full font-bold absolute md:static transition-all duration-75">
+                No
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. FALLING ROSES ENGINE ---
+        const canvas = document.getElementById('roseCanvas');
+        const ctx = canvas.getContext('2d');
+        let roses = [];
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        class Rose {
+            constructor() { this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height - canvas.height; this.size = Math.random() * 25 + 10; this.speed = Math.random() * 1.2 + 0.8; this.angle = Math.random() * 360; this.spin = Math.random() * 2 - 1; }
+            update() { this.y += this.speed; this.angle += this.spin; if (this.y > canvas.height) this.y = -20; }
+            draw() { ctx.font = `${this.size}px serif`; ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.angle * Math.PI / 180); ctx.fillText('🌹', 0, 0); ctx.restore(); }
+        }
+        function initRoses() { roses = Array.from({ length: 35 }, () => new Rose()); animate(); }
+        function animate() { ctx.clearRect(0, 0, canvas.width, canvas.height); roses.forEach(r => { r.update(); r.draw(); }); requestAnimationFrame(animate); }
+        window.addEventListener('resize', resize); resize(); initRoses();
+
+        // --- 2. THE POETIC DATABASE ---
+        let currentChapter = 0;
+        let recipient = "";
+
+        const generateChapters = (name) => [
+        `<b>Chapter I: The Dawn of Your Existence</b> ✨<br><br>${name}, to write to you is to attempt to capture lightning in a jar. You are the dawn that I never expected, the melody that my soul had forgotten how to hum until you walked into my life. Your very existence is a miracle of celestial alignment, a rare occurrence that leaves me breathless with every glance. I find myself lost in the labyrinth of your grace, marveling at how one person can carry so much light within them. You are the sun that melts the winter of my solitude, the gentle breeze that carries the scent of hope into my darkest days. Every time I say your name, it feels like a prayer, a sacred sound that resonates through the halls of my heart. I have spent lifetimes searching for a warmth that didn't flicker in the wind, and in you, I found a bonfire that warms the coldest corners of my existence. You are the architect of my happiness, the one who turned my chaotic world into a garden of blooming possibilities. I see your beauty in the shifting colors of the morning sky and feel your presence in the quiet pulse of the world around me. You are my greatest inspiration, the silent force that drives me to be a better person, a better soul. I am stunned by the sheer depth of your kindness, by the way you touch the lives of everyone you meet with a grace that seems divine. ${name}, you are the poetry that exists between the lines of every book I've ever read.... 🌸`,
+            `<b>Chapter II: The Ocean of My Devotion</b> 🌊<br><br>${name}, my love for you has no shoreline. It is an ocean that deepens with every breath you take, a vast expanse of emerald water where I am more than happy to be lost forever. I find myself mesmerized by the smallest details—the way you tilt your head when you're thinking, the specific cadence of your laughter that sounds like home, and the gentle strength you carry in your hands. You are my anchor when the storms of life try to sweep me away, and my sails when the winds of destiny are at my back. I have traveled across the landscape of my own fears only to find that you were the destination all along. There is a sacredness in the way you understand the unspoken parts of my soul, a language without words that speaks of a destiny written long before we were born. You are the missing piece of a puzzle I didn't even know I was solving. I look at you and I see a future so bright it makes the stars look dim. You are the rhythmic pulse of my days, the steady heartbeat that reminds me I am alive and capable of experiencing something truly extraordinary. My devotion to you is not a static thing; it is a living, breathing entity that grows with every sunrise. I see your face in the reflection of the moon and hear your voice in the rustle of the leaves. You are cherished beyond measure, loved beyond the limits of human understanding. 💖`,
+            `<b>Chapter III: The Sanctuary of Our Souls</b> 🏰<br><br>In the fortress of our connection, ${name}, I have found a bravery I never knew I possessed. You are the person who saw my jagged edges and instead of turning away, you met them with an unconditional warmth that has healed me in ways I cannot name. To love you is to be at peace with the chaos of life. You are my compass when the stars are hidden by clouds and my favorite chapter in a book that I never want to finish. I find myself writing your name in the margins of my life, a constant reminder that no matter where I go, my heart has already found its destination. There is a grace in your presence that defies logic, a quiet power that turns the ordinary into the miraculous. I have spent countless hours just thinking about the curve of your smile and the way it can light up an entire room without saying a word. You are the sanctuary where I lay down my burdens, the soft place where I find rest when the world gets too loud. I am stunned by the way you carry yourself through this world—with a dignity that is as rare as it is beautiful. You are my greatest adventure and my softest place to land. Every mile between us is but a canvas where I paint the memories of your touch, and every hour apart is a lesson in the necessity of your presence. You are my soul's counterpart, the only person I want to walk beside until the stars fall from the sky. 🌹`,
+            `<b>Chapter IV: The Eternal Vow</b> 🌅<br><br>And so, we arrive here, at the threshold of the rest of our lives. ${name}, you are my forever. You are the culmination of every dream I have ever dared to dream, the person I want to wake up next to when the world is old and gray. I don't just want a season with you; I want every winter, every summer, every triumph, and every tear. This letter is my vow to you—a promise that I will always choose you, always fight for us, and always love you with a depth that words can only begin to describe. You are the morning I long for and the night I never want to end. I see our future stretched out before us like an unwritten masterpiece, and I am so honored to be the one holding the pen with you. You are the love of my life, the center of my universe, and the only person I want to build a world with. I am writing these final words because some truths are too large to keep silent. You are my everything, my once-in-a-lifetime, and the reason I believe in magic. Let us walk into the future hand in hand, knowing that whatever comes, we are bound by a love that is as eternal as the stars themselves. I love you, ${name}, more than life, more than breath, more than the very soul that speaks these words. Will you be the final chapter of my story and the first chapter of our forever? 💍`
+        ];
+
+        // --- 3. DYNAMIC LINK & RECIPIENT LOGIC ---
+        function generateShareLink() {
+            const name = document.getElementById('crushName').value;
+            if (!name) return alert("Enter a name first! ❤️");
+            const baseUrl = window.location.origin + window.location.pathname;
+            const finalLink = `${baseUrl}?lover=${encodeURIComponent(name)}`;
+            document.getElementById('linkDisplay').classList.remove('hidden');
+            document.getElementById('shareableLink').innerText = finalLink;
+        }
+
+        window.addEventListener('load', () => {
+            const params = new URLSearchParams(window.location.search);
+            const loverName = params.get('lover');
+            if (loverName) {
+                recipient = loverName;
+                document.getElementById('input-container').innerHTML = `
+                    <h2 class="text-3xl font-black text-rose-500 mb-2 uppercase tracking-tight serif text-center italic">A Gift for You.</h2>
+                    <p class="text-gray-500 text-sm mb-6 serif italic text-center">${loverName}, someone has penned their soul for you.</p>
+                    <button onclick="recipientStart()" class="bg-rose-500 text-white w-full py-4 rounded-xl font-bold shadow-lg animate-pulse">
+                        CLICK TO UNSEAL ❤️
+                    </button>
+                `;
+            }
+        });
+
+        function recipientStart() {
+            document.getElementById('loveMusic').play().catch(() => {});
+            showStage('stage2');
+            updatePoem();
+        }
+
+        // --- 4. NAVIGATION ENGINE ---
+        function startJourney() {
+            recipient = document.getElementById('crushName').value;
+            if (!recipient) return alert("Whom are we writing to? ❤️");
+            document.getElementById('loveMusic').play().catch(() => {});
+            showStage('stage2');
+            updatePoem();
+        }
+
+        function updatePoem() {
+            const chapters = generateChapters(recipient);
+            document.getElementById('recipient-header').innerText = `To ${recipient}`;
+            document.getElementById('poem-container').innerHTML = chapters[currentChapter];
+            document.getElementById('chapter-label').innerText = `Chapter ${currentChapter + 1} of 4`;
+            document.getElementById('poem-container').scrollTop = 0;
+            document.getElementById('prev-btn').classList.toggle('hidden', currentChapter === 0);
+            document.getElementById('next-btn').innerText = currentChapter === 3 ? "The Final Word" : "Next Chapter";
+        }
+
+        function nextChapter() {
+            if (currentChapter < 3) { currentChapter++; updatePoem(); } 
+            else { showStage('stage3'); }
+        }
+
+        function prevChapter() { if (currentChapter > 0) { currentChapter--; updatePoem(); } }
+
+        function showStage(stageId) {
+            document.querySelectorAll('.page').forEach(p => {
+                p.classList.remove('active');
+                setTimeout(() => p.style.display = 'none', 1000);
+            });
+            setTimeout(() => {
+                const next = document.getElementById(stageId);
+                next.style.display = 'flex';
+                setTimeout(() => next.classList.add('active'), 10);
+            }, 1000);
+        }
+
+        function moveButton() {
+            const btn = document.getElementById('no-btn');
+            btn.style.position = 'fixed';
+            btn.style.left = Math.random() * (window.innerWidth - 150) + 'px';
+            btn.style.top = Math.random() * (window.innerHeight - 150) + 'px';
+        }
+
+        function celebrate() {
+            document.getElementById('btn-group').innerHTML = "<h2 class='text-4xl font-black text-rose-500 animate-bounce serif'>I KNEW YOU WERE MINE! ❤️</h2>";
+        }
+    </script>
+</body>
+</html>
